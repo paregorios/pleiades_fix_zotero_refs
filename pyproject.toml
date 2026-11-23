@@ -1,0 +1,19 @@
+[project]
+name = "pleiades-fix-zotero-refs"
+version = "0.1.0"
+description = "Tools for fixing Zotero links in Pleiades references"
+readme = "README.md"
+authors = [
+    { name = "Tom Elliott", email = "tom.elliott@nyu.edu" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "airtight>=0.2.0",
+]
+
+[project.scripts]
+pleiades-fix-zotero-refs = "pleiades_fix_zotero_refs:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
