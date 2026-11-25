@@ -63,7 +63,14 @@ class TestPrefixes:
             "RGermAlt 3",
         ]
         top = top_prefixes(data, len(data))
-        from pprint import pprint
-
-        pprint(top, indent=2)
-        raise NotImplementedError()
+        assert top == [
+            ("ItAnt", 4),
+            ("RE", 3),
+            ("Str.", 1),
+            ("Hallager 1997", 1),
+            ("Hoddinott 1975", 1),
+            ("Velkov 1977", 1),
+            ("Zahrnt 1971", 1),
+            ("Papazoglou 1988", 1),
+            ("RGermAlt", 1),
+        ]
