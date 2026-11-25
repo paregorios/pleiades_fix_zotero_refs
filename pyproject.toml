@@ -11,6 +11,7 @@ dependencies = [
     "airtight>=0.2.0",
     "camel-converter>=6.0.2",
     "platformdirs>=4.14.8",
+    "python-slugify>=9.2.0",
     "textnorm>=1.2",
     "validators>=0.36.0",
 ]
