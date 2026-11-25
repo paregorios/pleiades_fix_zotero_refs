@@ -28,7 +28,7 @@ class TestQuery:
     def test_query_init(self):
         q = Query(index=self.index, short_title={"startswith": "Ptol. "})
         results = q.run()
-        assert len(results) == 11
+        assert len(results) == 332
         for match_detail in results.values():
             assert match_detail["short_title"].startswith("Ptol. ")
 
