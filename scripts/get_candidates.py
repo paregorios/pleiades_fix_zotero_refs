@@ -81,13 +81,21 @@ def main(**kwargs):
         bibliographic_uri={"zoturi": "invalid"},
     )
     results = q.run()
+    linked_results = dict()
+    for combined_id, result in results.items():
+        linked_results[combined_id] = result
+        obj_id, ref_num = combined_id.split(":")
+        linked_results[combined_id][
+            "puri"
+        ] = f"https://pleiades.stoa.org/places/{obj_id}"
+        linked_results[combined_id]["ref_num"] = ref_num
     output_path = output_dir_path / (slugify(short_title) + ".json")
     if output_path.exists():
         bak_path = output_path.parent / (output_path.name + ".bak")
         output_path.rename(bak_path)
         logger.info(f"moved existing {output_path.name} to {bak_path.name}")
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
+        json.dump(linked_results, f, ensure_ascii=False, indent=2)
     logger.info(f"Wrote results to {output_path}")
 
     sys.exit(EXIT_SUCCESS)  # if error, sys.exit(EXIT_ERROR)
