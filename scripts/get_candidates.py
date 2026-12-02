@@ -13,6 +13,7 @@ from airtight.cli import configure_commandline
 from datetime import datetime
 import json
 import logging
+from os import environ
 from pathlib import Path
 from pleiades_fix_zotero_refs.query import Query
 from platformdirs import user_cache_path, user_documents_path
@@ -23,10 +24,12 @@ from pleiades_fix_zotero_refs.text import norm
 logger = logging.getLogger(__name__)
 
 DEFAULT_LOG_LEVEL = logging.WARNING
-DEFAULT_OUTPUT_PATH = (
-    user_documents_path().parent
-    / f"scratch/pleiades_fix_zotero_refs/{datetime.now().strftime("%Y-%m-%d")}/"
-)
+pjson_dir = environ.get("PDATA_DIR")
+DEFAULT_OUTPUT_PATH = Path(pjson_dir).parent.parent / "data/references_missing_zotero"  # type: ignore
+# DEFAULT_OUTPUT_PATH = (
+#     user_documents_path().parent
+#     / f"scratch/pleiades_fix_zotero_refs/{datetime.now().strftime("%Y-%m-%d")}/"
+# )
 OPTIONAL_ARGUMENTS = [
     [
         "-l",
@@ -95,7 +98,7 @@ def main(**kwargs):
         output_path.rename(bak_path)
         logger.info(f"moved existing {output_path.name} to {bak_path.name}")
     with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(linked_results, f, ensure_ascii=False, indent=2)
+        json.dump(dict(sorted(linked_results.items())), f, ensure_ascii=False, indent=2)
     logger.info(f"Wrote results to {output_path}")
 
     sys.exit(EXIT_SUCCESS)  # if error, sys.exit(EXIT_ERROR)
