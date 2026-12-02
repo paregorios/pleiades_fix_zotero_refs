@@ -127,7 +127,7 @@ def main(**kwargs):
                 top_dict[this_st] = this_count
         top = [(this_st, this_count) for this_st, this_count in top_dict.items()]
     top = sorted(top, key=lambda x: x[1], reverse=True)[: kwargs["max"]]
-    pprint(top, indent=2)
+    print(json.dumps(top, ensure_ascii=False, indent=2))
     sys.exit(EXIT_SUCCESS)  # if error, sys.exit(EXIT_ERROR)
 
 
