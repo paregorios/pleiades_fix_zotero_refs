@@ -69,6 +69,7 @@ def main(**kwargs):
     for omit in omit_starts:
         fcit_keys = [k for k in fcit_keys if not k.startswith(omit)]
     top = top_prefixes(fcit_keys, kwargs["max"])
+    logger.debug(f"top prefixes (raw): {pformat(top, indent=2)}")
     specials = {
         "TIR": re.compile(r"(TIR [A-Za-z]+).*"),
         "CAG": re.compile(r"(CAG [\d\/]+).*"),
@@ -87,25 +88,44 @@ def main(**kwargs):
             raise RuntimeError(
                 f"bad targets {target} for s_k='{s_k}';\ntop:{pformat(top, indent=2)}"
             )
+        logger.debug(f"processing target for s_k='{s_k}': {pformat(target, indent=2)}")
         these_matches = dict()
-        for fk in [k for k in fcit_keys if k.startswith(s_k)]:
-            m = s_rx.fullmatch(fk)
+        for formatted_citation in [k for k in fcit_keys if k.startswith(s_k)]:
+            m = s_rx.fullmatch(formatted_citation)
             if m:
                 this_st = m.group(1)
                 try:
                     these_matches[this_st]
                 except KeyError:
+                    logger.debug(f"found first match for s_k='{s_k}': {this_st}")
                     these_matches[this_st] = 0
                 finally:
                     these_matches[this_st] += 1
-        if these_matches:
-            i = 0
-            for st in top:
-                if st[0] == s_k:
-                    break
-                i += 1
-            del top[i]
-            top.extend([(m_k, m_val) for m_k, m_val in these_matches.items()])
+        if not (these_matches):
+            logger.debug(f"no matches for s_k='{s_k}'")
+            continue
+        logger.debug(
+            f"Got matches for {len(these_matches)} corresponding short titles: {pformat(list(these_matches.keys()))}"
+        )
+        i = 0
+        for st in top:
+            if st[0] == s_k:
+                break
+            i += 1
+        logger.debug(
+            f"removing {top[i]} from top and replacing with {pformat(list(these_matches.keys()))}"
+        )
+        del top[i]
+        top.extend(
+            [(this_st, this_count) for this_st, this_count in these_matches.items()]
+        )
+        top_dict = {}
+        for this_st, this_count in top:
+            try:
+                top_dict[this_st] += this_count
+            except KeyError:
+                top_dict[this_st] = this_count
+        top = [(this_st, this_count) for this_st, this_count in top_dict.items()]
     top = sorted(top, key=lambda x: x[1], reverse=True)[: kwargs["max"]]
     pprint(top, indent=2)
     sys.exit(EXIT_SUCCESS)  # if error, sys.exit(EXIT_ERROR)
