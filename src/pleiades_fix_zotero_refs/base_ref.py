@@ -40,3 +40,11 @@ class BaseRef:
                 f"ref_dict contains invalid keys: {set(ref_dict.keys()) - REF_KEYS}"
             )
         self._raw_ref_dict = ref_dict
+
+    def as_dict(self) -> dict:
+        """
+        Return the reference as a dictionary.
+
+        :return: The reference dictionary.
+        """
+        return self._raw_ref_dict

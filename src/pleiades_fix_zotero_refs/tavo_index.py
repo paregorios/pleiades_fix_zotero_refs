@@ -60,6 +60,47 @@ class TAVOIndexRef(BaseRef):
         )
         self._formatted_citation = '<div class="csl-entry">Siewert-Mayer, Beate, Horst Kopp, and Wolfgang Röllig. <i>Tübinger Atlas des Vorderen Orients: Register zu den Karten = general index</i>. Reichert, 1994. <a href="http://www.worldcat.org/oclc/32624915">http://www.worldcat.org/oclc/32624915</a>.</div>'
 
+    def fix(self) -> TAVOIndexRef:
+        """
+        Fix the reference if it is tractable.
+
+        :return: A new TAVOIndexRef object with the fixed reference.
+        :raises RuntimeError: If the reference is not tractable or already good.
+        """
+        if self.good():
+            raise RuntimeError("Reference is already good and does not need fixing.")
+        if not self.tractable():
+            raise RuntimeError("Reference is not tractable and cannot be fixed.")
+
+        match = self._rx_citation_detail_tractable.match(
+            self._raw_ref_dict["formattedCitation"]
+        )
+        if match:
+            volume = match.group("volume")
+            page = match.group("page")
+        else:
+            raise RuntimeError(
+                f"Could not extract volume and page from formattedCitation: {self._raw_ref_dict['formattedCitation']}"
+            )
+
+        fixed_ref_dict = {
+            "accessURI": "http://www.worldcat.org/oclc/32624915",
+            "alternateURI": "",
+            "bibliographicURI": "https://www.zotero.org/groups/pleiades/items/RY7UL7U8",
+            "citationDetail": f"volume {volume}, page {page}",
+            "citationTypeURI": "http://purl.org/spar/cito/citesAsDataSource",
+            "formattedCitation": self._formatted_citation,
+            "otherIdentifier": "",
+            "shortTitle": "TAVO Index",
+            "type": "citesAsDataSource",
+        }
+        new_ref = TAVOIndexRef(fixed_ref_dict)
+        if not new_ref.good():
+            raise RuntimeError(
+                f"Fixed reference is not good for some reason: {new_ref._raw_ref_dict}"
+            )
+        return new_ref
+
     def good(self) -> bool:
         """
         Check if the reference is good (i.e., not broken).
