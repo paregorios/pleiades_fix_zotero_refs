@@ -6,5 +6,6 @@
 #
 
 """
-Python 3 package template (changeme)
-"""
+Test the tavo_index module."""
+
+from pleiades_fix_zotero_refs.tavo_index import TAVOIndexRef

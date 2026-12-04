@@ -6,5 +6,19 @@
 #
 
 """
-Python 3 package template (changeme)
+Fix TAVO Index references
 """
+
+
+class TAVOIndexRef:
+    """
+    A class to represent a TAVO Index reference and provide methods for checking and fixing it.
+    """
+
+    def __init__(self, ref_dict: dict):
+        """
+        Initialize the TAVOIndexRef object with a reference dictionary.
+
+        :param ref_dict: The reference dictionary to be processed.
+        """
+        self._raw_ref_dict = ref_dict
