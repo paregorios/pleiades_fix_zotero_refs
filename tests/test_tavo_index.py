@@ -17,3 +17,17 @@ class TestTAVOIndexRef:
         ref_dict = {"key": "value"}
         with raises(ValueError):
             TAVOIndexRef(ref_dict)
+
+    def test_init_good(self):
+        ref_dict = {
+            "accessURI": "",
+            "alternateURI": "",
+            "bibliographicURI": "http://www.worldcat.org/oclc/32624915",
+            "citationDetail": "",
+            "citationTypeURI": "http://purl.org/spar/cito/cites",
+            "formattedCitation": "TAVO Index (Vol. 1, p. 100)",
+            "otherIdentifier": " ",
+            "shortTitle": "",
+            "type": "cites",
+        }
+        ref = TAVOIndexRef(ref_dict)
