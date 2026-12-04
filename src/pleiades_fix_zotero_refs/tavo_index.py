@@ -9,8 +9,10 @@
 Fix TAVO Index references
 """
 
+from pleiades_fix_zotero_refs.base_ref import BaseRef
 
-class TAVOIndexRef:
+
+class TAVOIndexRef(BaseRef):
     """
     A class to represent a TAVO Index reference and provide methods for checking and fixing it.
     """
@@ -21,4 +23,4 @@ class TAVOIndexRef:
 
         :param ref_dict: The reference dictionary to be processed.
         """
-        self._raw_ref_dict = ref_dict
+        super().__init__(ref_dict)
