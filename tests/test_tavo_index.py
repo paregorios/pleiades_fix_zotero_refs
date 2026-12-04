@@ -11,6 +11,18 @@ Test the tavo_index module."""
 from pleiades_fix_zotero_refs.tavo_index import TAVOIndexRef
 from pytest import raises
 
+raw_broken_ref = {
+    "accessURI": "",
+    "alternateURI": "",
+    "bibliographicURI": "http://www.worldcat.org/oclc/32624915",
+    "citationDetail": "",
+    "citationTypeURI": "http://purl.org/spar/cito/cites",
+    "formattedCitation": "TAVO Index (Vol. 1, p. 100)",
+    "otherIdentifier": " ",
+    "shortTitle": "",
+    "type": "cites",
+}
+
 
 class TestTAVOIndexRef:
     def test_init_bad(self):
@@ -19,15 +31,25 @@ class TestTAVOIndexRef:
             TAVOIndexRef(ref_dict)
 
     def test_init_good(self):
+        ref_dict = raw_broken_ref
+        ref = TAVOIndexRef(ref_dict)
+
+    def test_check_bad(self):
+        ref_dict = raw_broken_ref
+        ref = TAVOIndexRef(ref_dict)
+        assert ref.good() is False
+
+    def test_check_good(self):
         ref_dict = {
-            "accessURI": "",
+            "accessURI": "http://www.worldcat.org/oclc/32624915",
             "alternateURI": "",
-            "bibliographicURI": "http://www.worldcat.org/oclc/32624915",
-            "citationDetail": "",
+            "bibliographicURI": "https://www.zotero.org/groups/pleiades/items/RY7UL7U8",
+            "citationDetail": "volume 2, page 1262",
             "citationTypeURI": "http://purl.org/spar/cito/cites",
-            "formattedCitation": "TAVO Index (Vol. 1, p. 100)",
-            "otherIdentifier": " ",
-            "shortTitle": "",
-            "type": "cites",
+            "formattedCitation": '<div class="csl-entry">Siewert-Mayer, Beate, Horst Kopp, and Wolfgang Röllig. <i>Tübinger Atlas des Vorderen Orients: Register zu den Karten = general index</i>. Reichert, 1994. <a href="http://www.worldcat.org/oclc/32624915">http://www.worldcat.org/oclc/32624915</a>.</div>',
+            "otherIdentifier": "",
+            "shortTitle": "TAVO Index",
+            "type": "citesAsDataSource",
         }
         ref = TAVOIndexRef(ref_dict)
+        assert ref.good() is True
