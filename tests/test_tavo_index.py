@@ -53,3 +53,24 @@ class TestTAVOIndexRef:
         }
         ref = TAVOIndexRef(ref_dict)
         assert ref.good() is True
+
+    def test_check_tractable(self):
+        ref_dict = raw_broken_ref
+        ref = TAVOIndexRef(ref_dict)
+        assert ref.tractable() is True
+
+    def test_check_untractable(self):
+        # because it's already a good ref
+        ref_dict = {
+            "accessURI": "http://www.worldcat.org/oclc/32624915",
+            "alternateURI": "",
+            "bibliographicURI": "https://www.zotero.org/groups/pleiades/items/RY7UL7U8",
+            "citationDetail": "volume 2, page 1262",
+            "citationTypeURI": "http://purl.org/spar/cito/cites",
+            "formattedCitation": '<div class="csl-entry">Siewert-Mayer, Beate, Horst Kopp, and Wolfgang Röllig. <i>Tübinger Atlas des Vorderen Orients: Register zu den Karten = general index</i>. Wiesbaden: Reichert, 1994. http://www.worldcat.org/oclc/32624915.</div>',
+            "otherIdentifier": "",
+            "shortTitle": "TAVO Index",
+            "type": "citesAsDataSource",
+        }
+        ref = TAVOIndexRef(ref_dict)
+        assert ref.tractable() is False

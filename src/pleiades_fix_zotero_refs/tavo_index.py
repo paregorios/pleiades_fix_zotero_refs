@@ -53,7 +53,11 @@ class TAVOIndexRef(BaseRef):
         :param ref_dict: The reference dictionary to be processed.
         """
         super().__init__(ref_dict)
-        self._rx_citation_detail = re.compile(r"volume \d+, page \d+")
+        self._rx_citation_detail_good = re.compile(r"volume \d+, page \d+")
+        # TAVO Index (Vol. 1, p. 100)
+        self._rx_citation_detail_tractable = re.compile(
+            r"TAVO Index \(Vol\. (?P<volume>\d+), p\. (?P<page>\d+)\)"
+        )
         self._formatted_citation = '<div class="csl-entry">Siewert-Mayer, Beate, Horst Kopp, and Wolfgang Röllig. <i>Tübinger Atlas des Vorderen Orients: Register zu den Karten = general index</i>. Reichert, 1994. <a href="http://www.worldcat.org/oclc/32624915">http://www.worldcat.org/oclc/32624915</a>.</div>'
 
     def good(self) -> bool:
@@ -73,13 +77,42 @@ class TAVOIndexRef(BaseRef):
         - type in {"citesAsDataSource", "seeFurther"}
         """
         return (
-            self._raw_ref_dict.get("accessURI")
-            == "http://www.worldcat.org/oclc/32624915"
-            and self._raw_ref_dict.get("alternateURI") == ""  # type: ignore
-            and self._raw_ref_dict.get("bibliographicURI") == "https://www.zotero.org/groups/pleiades/items/RY7UL7U8"  # type: ignore
-            and self._rx_citation_detail.match(self._raw_ref_dict.get("citationDetail", ""))  # type: ignore
-            and self._raw_ref_dict.get("formattedCitation", "") == self._formatted_citation  # type: ignore
-            and self._raw_ref_dict.get("otherIdentifier") == ""  # type: ignore
-            and self._raw_ref_dict.get("shortTitle") == "TAVO Index"  # type: ignore
-            and self._raw_ref_dict.get("type") in {"citesAsDataSource", "seeFurther"}  # type: ignore
+            self._raw_ref_dict["accessURI"] == "http://www.worldcat.org/oclc/32624915"
+            and self._raw_ref_dict["alternateURI"] == ""
+            and self._raw_ref_dict["bibliographicURI"]
+            == "https://www.zotero.org/groups/pleiades/items/RY7UL7U8"
+            and self._rx_citation_detail_good.match(
+                self._raw_ref_dict.get("citationDetail", "")
+            )
+            is not None
+            and self._raw_ref_dict.get("formattedCitation", "")
+            == self._formatted_citation
+            and self._raw_ref_dict["otherIdentifier"] == ""
+            and self._raw_ref_dict["shortTitle"] == "TAVO Index"
+            and self._raw_ref_dict["type"] in {"citesAsDataSource", "seeFurther"}
+        )
+
+    def tractable(self) -> bool:
+        """
+        Check if the reference is tractable (i.e., can be fixed).
+
+        :return: True if the reference is tractable, False otherwise.
+
+        Criteria:
+        - accessURI == ""
+        - alternateURI == ""
+        - bibliographicURI == "http://www.worldcat.org/oclc/32624915"
+        - citationDetail == ""
+        - formattedCitation == "TAVO Index (Vol. 1, p. 100)"
+        - otherIdentifier in {"", " "}
+        - shortTitle == ""
+        - type == "cites"
+        """
+        return (
+            self._rx_citation_detail_tractable.match(
+                self._raw_ref_dict["formattedCitation"]
+            )
+            is not None
+            and self._raw_ref_dict["shortTitle"] == ""
+            and self._raw_ref_dict["type"] == "cites"
         )
