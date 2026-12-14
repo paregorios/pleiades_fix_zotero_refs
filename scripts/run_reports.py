@@ -54,6 +54,8 @@ POSITIONAL_ARGUMENTS = [
 EXIT_SUCCESS = 0
 EXIT_ERROR = 1
 
+FORCE = ["TAVO", "ItAnt"]
+
 
 def main(**kwargs):
     """
@@ -85,6 +87,8 @@ def main(**kwargs):
             ],
             check=True,
         )
+    for st in FORCE:
+        subprocess.run([sys.executable, "scripts/get_candidates.py", st], check=True)
     sys.exit(EXIT_SUCCESS)  # if error, sys.exit(EXIT_ERROR)
 
 
