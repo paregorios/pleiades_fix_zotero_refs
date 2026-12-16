@@ -116,6 +116,16 @@ class RuleSet:
         self._rules.append((operator, rule_set))
         logger.debug(f"self._rules:\n{pformat(self._rules, indent=2)}")
 
+    def matches(self, candidate_value: str) -> bool:
+        result = True
+        for operator, component in self._rules:
+            this_result = component.matches(candidate_value)
+            if operator == "AND":
+                result = result and this_result
+            elif operator == "OR":
+                result = result or this_result
+        return result
+
     def __str__(self):
         msg = []
         for operator, component in self._rules:

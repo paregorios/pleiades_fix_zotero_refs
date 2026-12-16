@@ -107,6 +107,28 @@ class TestRuleSet:
             == "AND ( AND startswith 'Jeremiah' OR startswith 'Nehemiah' ) AND contains 'bullfrog'"
         )
 
+    def test_rule_set_match_a(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("contains", "bullfrog")
+        rs = RuleSet()
+        rs.append_rule(r1, "AND")
+        rs.append_rule(r2, "AND")
+        assert rs.matches("Jeremiah was a bullfrog.")
+
+    def test_rule_set_match_d(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("startswith", "Nehemiah")
+        rs_a = RuleSet()
+        rs_a.append_rule(r1, "AND")
+        rs_a.append_rule(r2, "OR")
+        rs_b = RuleSet()
+        rs_b.append_ruleset(rs_a)
+        r3 = Rule("contains", "bullfrog")
+        rs_b.append_rule(r3)
+        assert rs_b.matches("Jeremiah was a bullfrog.")
+        assert rs_b.matches("Nehemiah was a bullfrog.")
+        assert not rs_b.matches("Nehemiah was an LLM.")
+
 
 class TestQuery:
     @classmethod
