@@ -11,10 +11,52 @@ Test Querying
 
 import json
 import logging
-from pleiades_fix_zotero_refs.query import Query
+from pleiades_fix_zotero_refs.query import Query, Rule
 from platformdirs import user_cache_path
 import re
 from validators import url as valid_url
+
+
+class TestRule:
+    def test_rule_matches_fullmatch(self):
+        r = Rule("fullmatch", re.compile("Jeremiah was .+"))
+        assert r._matches_fullmatch("Jeremiah was a bullfrog.")
+
+    def test_rule_matches_fullmatch_false(self):
+        r = Rule("fullmatch", re.compile("Jeremiah was .+"))
+        assert not r._matches_fullmatch("Nehemiah was an LLM.")
+
+    def test_rule_matches_startswith(self):
+        r = Rule("startswith", "Jeremiah")
+        assert r._matches_startswith("Jeremiah was a bullfrog.")
+
+    def test_rule_matches_startswith_false(self):
+        r = Rule("startswith", "Jeremiah")
+        assert not r._matches_startswith("Nehemiah was an LLM.")
+
+    def test_rule_matches_endswith(self):
+        r = Rule("endswith", "a bullfrog.")
+        assert r._matches_endswith("Jeremiah was a bullfrog.")
+
+    def test_rule_matches_endswith_false(self):
+        r = Rule("endswith", "a bullfrog.")
+        assert not r._matches_endswith("Nehemiah was an LLM.")
+
+    def test_rule_matches_valid_url(self):
+        r = Rule("valid", "url")
+        assert r._matches_valid("https://pleiades.stoa.org/")
+
+    def test_rule_matches_valid_url_false(self):
+        r = Rule("valid", "url")
+        assert not r._matches_valid("Nehemiah was an LLM.")
+
+    def test_rule_matches_contains(self):
+        r = Rule("contains", " was ")
+        assert r._matches_contains("Jeremiah was a bullfrog.")
+
+    def test_rule_matches_contains_false(self):
+        r = Rule("contains", " iced tea ")
+        assert not r._matches_contains("Nehemiah was an LLM.")
 
 
 class TestQuery:

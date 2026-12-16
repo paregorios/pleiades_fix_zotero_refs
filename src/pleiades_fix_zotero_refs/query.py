@@ -12,6 +12,75 @@ Query!
 from camel_converter import to_camel
 from pprint import pformat, pprint
 import re
+from re import Pattern
+import validators
+
+
+class Rule:
+    """
+    Single-field rule for a query
+    """
+
+    rule_verbs = ["fullmatch", "startswith", "endswith", "valid", "contains"]
+
+    def __init__(self, rule_verb: str, target_value: str | Pattern):
+        if rule_verb not in self.rule_verbs:
+            raise ValueError(
+                f"Unsupported rule verb '{rule_verb}'. Must be one of {', '.join(self.rule_verbs)}"
+            )
+        if not isinstance(target_value, (str, Pattern)):
+            raise TypeError(
+                f"Unsupported target value type ({type(target_value)}). Must be one of str, Pattern."
+            )
+        self._rule_verb = rule_verb
+        if rule_verb is "fullmatch":
+            if not isinstance(target_value, Pattern):
+                raise TypeError(f"Expected Pattern but got {type(target_value)}")
+        else:
+            if not isinstance(target_value, str):
+                raise TypeError(f"Expected str but got {type(target_value)}")
+        self._target_value = target_value
+
+    def matches(self, candidate_value: str) -> bool:
+        """
+        See if the candidate value passes the rule or not
+        """
+        method_name = f"_matches_{self._rule_verb}"
+        return getattr(self, method_name)(candidate_value)
+
+    def _matches_fullmatch(self, candidate_value: str) -> bool:
+        """
+        Regular expression fullmatch
+        """
+        rx = self._target_value
+        if not isinstance(rx, Pattern):
+            raise TypeError(f"Expected Pattern but got {type(rx)}")
+        return rx.fullmatch(candidate_value) is not None
+
+    def _matches_startswith(self, candidate_value: str) -> bool:
+        """
+        String starts with
+        """
+        return candidate_value.startswith(self._target_value)  # type: ignore
+
+    def _matches_endswith(self, candidate_value: str) -> bool:
+        """
+        String ends with
+        """
+        return candidate_value.endswith(self._target_value)  # type: ignore
+
+    def _matches_valid(self, candidate_value: str) -> bool:
+        """
+        String value validates
+        """
+        vmethod = getattr(validators, self._target_value)  # type: ignore
+        return vmethod(candidate_value)
+
+    def _matches_contains(self, candidate_value: str) -> bool:
+        """
+        String value contains
+        """
+        return self._target_value in candidate_value  # type: ignore
 
 
 class Query:
