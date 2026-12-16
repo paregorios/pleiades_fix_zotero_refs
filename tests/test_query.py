@@ -11,7 +11,7 @@ Test Querying
 
 import json
 import logging
-from pleiades_fix_zotero_refs.query import Query, Rule
+from pleiades_fix_zotero_refs.query import Query, Rule, RuleSet
 from platformdirs import user_cache_path
 import re
 from validators import url as valid_url
@@ -57,6 +57,55 @@ class TestRule:
     def test_rule_matches_contains_false(self):
         r = Rule("contains", " iced tea ")
         assert not r._matches_contains("Nehemiah was an LLM.")
+
+    def test_rule_serialization(self):
+        r = Rule("contains", "bullfrog")
+        assert str(r) == "contains 'bullfrog'"
+
+
+class TestRuleSet:
+    def test_rule_set_a(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("contains", "bullfrog")
+        rs = RuleSet()
+        rs.append_rule(r1, "AND")
+        rs.append_rule(r2, "AND")
+        assert str(rs) == "AND startswith 'Jeremiah' AND contains 'bullfrog'"
+
+    def test_rule_set_b(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("startswith", "Nehemiah")
+        rs_a = RuleSet()
+        rs_a.append_rule(r1, "AND")
+        rs_a.append_rule(r2, "OR")
+        assert str(rs_a) == "AND startswith 'Jeremiah' OR startswith 'Nehemiah'"
+
+    def test_rule_set_c(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("startswith", "Nehemiah")
+        rs_a = RuleSet()
+        rs_a.append_rule(r1, "AND")
+        rs_a.append_rule(r2, "OR")
+        assert str(rs_a) == "AND startswith 'Jeremiah' OR startswith 'Nehemiah'"
+        rs_b = RuleSet()
+        rs_b.append_ruleset(rs_a)
+        assert str(rs_b) == "AND ( AND startswith 'Jeremiah' OR startswith 'Nehemiah' )"
+
+    def test_rule_set_d(self):
+        r1 = Rule("startswith", "Jeremiah")
+        r2 = Rule("startswith", "Nehemiah")
+        rs_a = RuleSet()
+        rs_a.append_rule(r1, "AND")
+        rs_a.append_rule(r2, "OR")
+        assert str(rs_a) == "AND startswith 'Jeremiah' OR startswith 'Nehemiah'"
+        rs_b = RuleSet()
+        rs_b.append_ruleset(rs_a)
+        r3 = Rule("contains", "bullfrog")
+        rs_b.append_rule(r3)
+        assert (
+            str(rs_b)
+            == "AND ( AND startswith 'Jeremiah' OR startswith 'Nehemiah' ) AND contains 'bullfrog'"
+        )
 
 
 class TestQuery:

@@ -10,6 +10,7 @@ Query!
 """
 
 from camel_converter import to_camel
+import logging
 from pprint import pformat, pprint
 import re
 from re import Pattern
@@ -33,7 +34,7 @@ class Rule:
                 f"Unsupported target value type ({type(target_value)}). Must be one of str, Pattern."
             )
         self._rule_verb = rule_verb
-        if rule_verb is "fullmatch":
+        if rule_verb == "fullmatch":
             if not isinstance(target_value, Pattern):
                 raise TypeError(f"Expected Pattern but got {type(target_value)}")
         else:
@@ -81,6 +82,53 @@ class Rule:
         String value contains
         """
         return self._target_value in candidate_value  # type: ignore
+
+    def __str__(self):
+        if self._rule_verb == "fullmatch":
+            return f"fullmatch '{self._target_value.pattern}'"  # type: ignore
+        else:
+            return f"{self._rule_verb} '{self._target_value}'"
+
+
+class RuleSet:
+    operators = {"AND", "OR"}
+
+    def __init__(self):
+        self._rules = []
+
+    def append_rule(self, rule: Rule, operator: str = "AND"):
+        if operator not in self.operators:
+            raise ValueError(
+                f"operator must be one of {', '.join(self.operators)}; got '{operator}'"
+            )
+        logger = logging.getLogger(f"RuleSet::append_rule")
+        logger.debug(f"appending rule <{str(rule)}>")
+        self._rules.append((operator, rule))
+        logger.debug(f"self._rules:\n{pformat(self._rules, indent=2)}")
+
+    def append_ruleset(self, rule_set: RuleSet, operator: str = "AND"):
+        if operator not in self.operators:
+            raise ValueError(
+                f"operator must be one of {', '.join(self.operators)}; got '{operator}'"
+            )
+        logger = logging.getLogger(f"RuleSet::append_ruleset")
+        logger.debug(f"appending ruleset <{str(rule_set)}>")
+        self._rules.append((operator, rule_set))
+        logger.debug(f"self._rules:\n{pformat(self._rules, indent=2)}")
+
+    def __str__(self):
+        msg = []
+        for operator, component in self._rules:
+            msg.append(operator)
+            if isinstance(component, Rule):
+                msg.append(str(component))
+            elif isinstance(component, RuleSet):
+                msg.append("(")
+                msg.append(str(component))
+                msg.append(")")
+            else:
+                raise RuntimeError("fire from the heavens")
+        return " ".join(msg)
 
 
 class Query:
