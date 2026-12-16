@@ -54,7 +54,7 @@ POSITIONAL_ARGUMENTS = [
 EXIT_SUCCESS = 0
 EXIT_ERROR = 1
 
-FORCE = ["TAVO", "ItAnt", "TIB Kilikien"]
+FORCE = ["TAVO", "ItAnt", "TIB Kilikien", "OSM"]
 
 
 def main(**kwargs):

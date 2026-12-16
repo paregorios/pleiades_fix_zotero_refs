@@ -22,6 +22,7 @@ class Query:
     def __init__(
         self,
         index: dict,
+        access_uri: dict | None = None,
         bibliographic_uri: dict | None = None,
         formatted_citation: dict | None = None,
         short_title: dict | None = None,
@@ -31,13 +32,19 @@ class Query:
         )
 
         self._index = index
+        self._access_uri = access_uri
         self._bibliographic_uri = bibliographic_uri
         self._formatted_citation = formatted_citation
         self._short_title = short_title
 
     def run(self) -> dict:
         hits = dict()
-        key_list = ["bibliographic_uri", "formatted_citation", "short_title"]
+        key_list = [
+            "access_uri",
+            "bibliographic_uri",
+            "formatted_citation",
+            "short_title",
+        ]
         for k in key_list:
             hits[k] = self._match(k)
         key_list = sorted(
@@ -71,7 +78,7 @@ class Query:
         index = self._index[to_camel(attrname).replace("Uri", "URI")]
 
         results = dict()
-        for rule_k in ["fullmatch", "startswith", "endswith", "zoturi"]:
+        for rule_k in ["fullmatch", "startswith", "endswith", "zoturi", "contains"]:
             try:
                 target_val = rules[rule_k]
             except KeyError:
@@ -99,7 +106,14 @@ class Query:
                         k: index.get(k, {})
                         for k in index.keys()
                         if k.endswith(target_val)
-                    }:
+                    }.items():
+                        results[k] = v
+                    break
+
+                if rule_k == "contains":
+                    for k, v in {
+                        k: index.get(k, {}) for k in index.keys() if target_val in k
+                    }.items():
                         results[k] = v
                     break
 

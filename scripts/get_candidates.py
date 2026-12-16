@@ -78,11 +78,21 @@ def main(**kwargs):
     with open(index_path, "r", encoding="utf-8") as f:
         index = json.load(f)
     short_title = norm(kwargs["short_title"])
-    q = Query(
-        index=index,
-        formatted_citation={"startswith": short_title},
-        bibliographic_uri={"zoturi": "invalid"},
-    )
+    special_queries = {
+        "OSM": Query(
+            index=index,
+            access_uri={"contains": "www.openstreetmap.org"},
+            bibliographic_uri={"zoturi": "invalid"},
+        )
+    }
+    try:
+        q = special_queries[short_title]
+    except KeyError:
+        q = Query(
+            index=index,
+            formatted_citation={"startswith": short_title},
+            bibliographic_uri={"zoturi": "invalid"},
+        )
     results = q.run()
     linked_results = dict()
     for combined_id, result in results.items():
