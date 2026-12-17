@@ -15,8 +15,9 @@ import json
 import logging
 from os import environ
 from pathlib import Path
-from pleiades_fix_zotero_refs.query import Query
+from pleiades_fix_zotero_refs.query import QueryRS, Rule, RuleSet
 from platformdirs import user_cache_path, user_documents_path
+import re
 from slugify import slugify
 import sys
 from pleiades_fix_zotero_refs.text import norm
@@ -62,9 +63,6 @@ def main(**kwargs):
     """
     main function
     """
-    # logger = logging.getLogger(sys._getframe().f_code.co_name)
-    # code here
-    # when all is done and goes well
     output_dir_path = Path(kwargs["output"]).expanduser().resolve()
     logger.info(f"Setting up output directory at {output_dir_path}")
     if not output_dir_path.exists():
@@ -78,21 +76,62 @@ def main(**kwargs):
     with open(index_path, "r", encoding="utf-8") as f:
         index = json.load(f)
     short_title = norm(kwargs["short_title"])
-    special_queries = {
-        "OSM": Query(
-            index=index,
-            access_uri={"contains": "www.openstreetmap.org"},
-            bibliographic_uri={"zoturi": "invalid"},
-        )
-    }
+
+    # ======================================================================
+    # define special queries for specific short titles
+    # ======================================================================
+    special_queries = {}
+
+    # ----------------------------------------------------------------------
+    # OpenStreetMap
+    # ----------------------------------------------------------------------
+    rule_sets = {}
+
+    # access_uri must point to something on open street map
+    r1 = Rule("valid", "url")
+    r2 = Rule("contains", "www.openstreetmap.org")
+    rs = RuleSet()
+    rs.append_rule(r1, "AND")
+    rs.append_rule(r2, "AND")
+    rule_sets["access_uri"] = rs
+
+    # bibliographic_uri must not be the proper Pleiades Zotero URI for OpenStreetMap
+    r1 = Rule(
+        "fullmatch",
+        re.compile(r"https://www.zotero.org/groups/pleiades/items/BA93AHVQ"),
+    )
+    rs = RuleSet()
+    rs.append_rule(r1, "NOT")
+    rule_sets["bibliographic_uri"] = rs
+
+    special_queries["OSM"] = QueryRS(
+        rule_sets=rule_sets,
+        index=index,
+    )
+
+    # ----------------------------------------------------------------------
+    # otherwise use default query
+    # ----------------------------------------------------------------------
     try:
         q = special_queries[short_title]
     except KeyError:
-        q = Query(
-            index=index,
-            formatted_citation={"startswith": short_title},
-            bibliographic_uri={"zoturi": "invalid"},
+        rule_sets = {}
+        r = Rule("startswith", short_title)
+        rs = RuleSet()
+        rs.append_rule(r, "AND")
+        rule_sets["formatted_citation"] = rs
+        r = Rule(
+            "fullmatch",
+            re.compile(r"https://www.zotero.org/groups/pleiades/items/[A-Z0-9]{8}"),
         )
+        rs = RuleSet()
+        rs.append_rule(r, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+        q = QueryRS(
+            rule_sets=rule_sets,
+            index=index,
+        )
+
     results = q.run()
     linked_results = dict()
     for combined_id, result in results.items():

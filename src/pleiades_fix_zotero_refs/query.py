@@ -226,8 +226,6 @@ class QueryRS:
             composite_id: match_vals_by_id[composite_id]
             for composite_id in combined_set
         }
-        logger.debug(pformat(results, indent=2))
-        raise RuntimeError(len(results))
         return results
 
 
