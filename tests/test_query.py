@@ -11,7 +11,8 @@ Test Querying
 
 import json
 import logging
-from pleiades_fix_zotero_refs.query import Query, Rule, RuleSet
+from pprint import pformat
+from pleiades_fix_zotero_refs.query import Query, QueryRS, Rule, RuleSet
 from platformdirs import user_cache_path
 import re
 from validators import url as valid_url
@@ -61,6 +62,15 @@ class TestRule:
     def test_rule_serialization(self):
         r = Rule("contains", "bullfrog")
         assert str(r) == "contains 'bullfrog'"
+
+    def test_rule_matches_rx_fullmatch_uri(self):
+        r = Rule(
+            "fullmatch",
+            re.compile(r"https://www.zotero.org/groups/(2533|pleiades)/items/BA93AHVQ"),
+        )
+        assert r._matches_fullmatch(
+            "https://www.zotero.org/groups/pleiades/items/BA93AHVQ"
+        )
 
 
 class TestRuleSet:
@@ -128,6 +138,48 @@ class TestRuleSet:
         assert rs_b.matches("Jeremiah was a bullfrog.")
         assert rs_b.matches("Nehemiah was a bullfrog.")
         assert not rs_b.matches("Nehemiah was an LLM.")
+
+    def test_rule_set_match_not(self):
+        r1 = Rule("startswith", "Jeremiah")
+        rs = RuleSet()
+        rs.append_rule(r1, "NOT")
+        assert not rs.matches("Jeremiah was a bullfrog.")
+        assert rs.matches("Nehemiah was a bullfrog.")
+
+
+class TestQueryRS:
+    @classmethod
+    def setup_class(cls):
+        logging.getLogger("normalize_space").setLevel(logging.ERROR)
+        index_path = user_cache_path("pleiades_fix_zotero_refs") / "indexes.json"
+        with open(index_path, "r", encoding="utf-8") as f:
+            cls.index = json.load(f)
+
+    def test_query_rs_run(self):
+        rule_sets = {}
+
+        # access_uri must point to something on open street map
+        r1 = Rule("valid", "url")
+        r2 = Rule("contains", "www.openstreetmap.org")
+        rs = RuleSet()
+        rs.append_rule(r1, "AND")
+        rs.append_rule(r2, "AND")
+        rule_sets["access_uri"] = rs
+
+        # bibliographic_uri must not be the proper Pleiades Zotero URI for OpenStreetMap
+        r1 = Rule(
+            "fullmatch",
+            re.compile(r"https://www.zotero.org/groups/pleiades/items/BA93AHVQ"),
+        )
+        rs = RuleSet()
+        rs.append_rule(r1, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+
+        qrs = QueryRS(rule_sets=rule_sets, index=self.index)
+        hits = qrs.run()
+        logger = logging.getLogger("test_query_rs_run")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        assert isinstance(hits, dict)
 
 
 class TestQuery:

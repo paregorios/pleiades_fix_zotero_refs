@@ -22,7 +22,7 @@ class Rule:
     Single-field rule for a query
     """
 
-    rule_verbs = ["fullmatch", "startswith", "endswith", "valid", "contains"]
+    rule_verbs = ["fullmatch", "startswith", "endswith", "valid", "contains", "empty"]
 
     def __init__(self, rule_verb: str, target_value: str | Pattern):
         if rule_verb not in self.rule_verbs:
@@ -83,6 +83,12 @@ class Rule:
         """
         return self._target_value in candidate_value  # type: ignore
 
+    def _matches_empty(self, candidate_value: str) -> bool:
+        """
+        String value is empty
+        """
+        return candidate_value == ""
+
     def __str__(self):
         if self._rule_verb == "fullmatch":
             return f"fullmatch '{self._target_value.pattern}'"  # type: ignore
@@ -91,12 +97,19 @@ class Rule:
 
 
 class RuleSet:
-    operators = {"AND", "OR"}
+    """
+    A collection of Rules and subordinate RuleSets, bound together by logical operators
+    """
+
+    operators = {"AND", "OR", "NOT"}
 
     def __init__(self):
         self._rules = []
 
     def append_rule(self, rule: Rule, operator: str = "AND"):
+        """
+        Append a rule to the RuleSet with the specified logical operator.
+        """
         if operator not in self.operators:
             raise ValueError(
                 f"operator must be one of {', '.join(self.operators)}; got '{operator}'"
@@ -107,6 +120,9 @@ class RuleSet:
         logger.debug(f"self._rules:\n{pformat(self._rules, indent=2)}")
 
     def append_ruleset(self, rule_set: RuleSet, operator: str = "AND"):
+        """
+        Append a subordinate RuleSet to the current RuleSet with the specified logical operator.
+        """
         if operator not in self.operators:
             raise ValueError(
                 f"operator must be one of {', '.join(self.operators)}; got '{operator}'"
@@ -117,6 +133,10 @@ class RuleSet:
         logger.debug(f"self._rules:\n{pformat(self._rules, indent=2)}")
 
     def matches(self, candidate_value: str) -> bool:
+        """
+        Evaluate the RuleSet against the given candidate value.
+        Returns True if the candidate value satisfies the RuleSet, False otherwise.
+        """
         result = True
         for operator, component in self._rules:
             this_result = component.matches(candidate_value)
@@ -124,9 +144,14 @@ class RuleSet:
                 result = result and this_result
             elif operator == "OR":
                 result = result or this_result
+            elif operator == "NOT":
+                result = result and not this_result
         return result
 
     def __str__(self):
+        """
+        Return a string representation of the RuleSet.
+        """
         msg = []
         for operator, component in self._rules:
             msg.append(operator)
@@ -139,6 +164,71 @@ class RuleSet:
             else:
                 raise RuntimeError("fire from the heavens")
         return " ".join(msg)
+
+
+class QueryRS:
+    """
+    A query that works on a provided RuleSet and index of candidate values.
+    """
+
+    def __init__(self, rule_sets: dict[str, RuleSet], index: dict):
+        """
+        Initialize the QueryRS with a dictionary of RuleSets and an index. The key
+        for each RuleSet in the the rule_sets dictionary identifies the subindex key
+        that should be used to get the candidate values from the index.
+        """
+        for rs_k in rule_sets.keys():
+            rs_index = to_camel(rs_k).replace("Uri", "URI")
+
+            try:
+                index[rs_index]
+            except KeyError:
+                raise ValueError(
+                    f"RuleSet key '{rs_k}' not found as '{rs_index}' in index"
+                )
+        self._index = index
+        self._rule_sets = rule_sets
+
+    def run(self) -> dict:
+        hits = self._match()
+        return hits
+
+    def _match(self) -> dict:
+        """
+        Get all hits for the query.
+        """
+        logger = logging.getLogger("QueryRS._match")
+        hits = dict()
+        for rs_k, rs in self._rule_sets.items():
+            rs_index = to_camel(rs_k).replace("Uri", "URI")
+            for candidate_value, ref_metadata in self._index.get(rs_index, {}).items():
+                if rs.matches(candidate_value):
+                    if rs_k not in hits:
+                        hits[rs_k] = dict()
+                    hits[rs_k][candidate_value] = ref_metadata
+        key_list = sorted([k for k in hits.keys()], key=lambda x: len(hits[x]))
+        id_sets = {k: set() for k in key_list}
+        match_vals_by_id = dict()
+        for k in key_list:
+            for match_val, matched_refs in hits[k].items():
+                for obj_id, ref_nums in matched_refs.items():
+                    for ref_num in ref_nums:
+                        composite_id = ":".join((obj_id, str(ref_num)))
+                        id_sets[k].add(composite_id)
+                        try:
+                            match_vals_by_id[composite_id]
+                        except KeyError:
+                            match_vals_by_id[composite_id] = dict()
+                        finally:
+                            match_vals_by_id[composite_id][k] = match_val
+        combined_set = set.intersection(*[s for s in id_sets.values()])
+        results = {
+            composite_id: match_vals_by_id[composite_id]
+            for composite_id in combined_set
+        }
+        logger.debug(pformat(results, indent=2))
+        raise RuntimeError(len(results))
+        return results
 
 
 class Query:
