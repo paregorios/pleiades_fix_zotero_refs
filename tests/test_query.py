@@ -12,7 +12,13 @@ Test Querying
 import json
 import logging
 from pprint import pformat
-from pleiades_fix_zotero_refs.query import Query, QueryRS, Rule, RuleSet
+from pleiades_fix_zotero_refs.query import (
+    Query,
+    QueryRS,
+    Rule,
+    RuleSet,
+    CompoundQueryRS,
+)
 from platformdirs import user_cache_path
 import re
 from validators import url as valid_url
@@ -155,7 +161,7 @@ class TestQueryRS:
         with open(index_path, "r", encoding="utf-8") as f:
             cls.index = json.load(f)
 
-    def test_query_rs_run(self):
+    def test_query_rs_run_osm(self):
         rule_sets = {}
 
         # access_uri must point to something on open street map
@@ -180,6 +186,217 @@ class TestQueryRS:
         logger = logging.getLogger("test_query_rs_run")
         logger.debug(f"hits:\n{pformat(hits, indent=2)}")
         assert isinstance(hits, dict)
+
+    def test_query_rs_run_ptolbibs(self):
+        rule_sets = {}
+
+        # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+        zotids = [
+            "2AUSPQIZ",
+            "56UMLU8H",
+            "8KUG83QQ",
+            "CIMP3SHE",
+            "FEKS67M3",
+        ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+        zot_rules = [
+            Rule(
+                "fullmatch",
+                re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+            )
+            for zotid in zotids
+        ]
+        rs = RuleSet()
+        for zr in zot_rules:
+            rs.append_rule(zr, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+
+        qrs = QueryRS(rule_sets=rule_sets, index=self.index)
+        hits = qrs.run()
+        logger = logging.getLogger("test_query_rs_run_ptolbibs")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        logger.debug(len(hits))
+        assert isinstance(hits, dict)
+
+    def test_query_rs_run_ptol_bibs_and_short_title(self):
+        rule_sets = {}
+
+        # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+        zotids = [
+            "2AUSPQIZ",
+            "56UMLU8H",
+            "8KUG83QQ",
+            "CIMP3SHE",
+            "FEKS67M3",
+        ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+        zot_rules = [
+            Rule(
+                "fullmatch",
+                re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+            )
+            for zotid in zotids
+        ]
+        rs = RuleSet()
+        for zr in zot_rules:
+            rs.append_rule(zr, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+
+        # short_title must start with "Ptol. "
+        r = Rule("fullmatch", re.compile(r"Ptol\.? .+"))
+        rs = RuleSet()
+        rs.append_rule(r, "AND")
+        rule_sets["short_title"] = rs
+
+        qrs = QueryRS(rule_sets=rule_sets, index=self.index)
+        hits = qrs.run()
+        logger = logging.getLogger("test_query_rs_run_ptol_bibs_and_short_title")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        logger.debug(len(hits))
+        assert isinstance(hits, dict)
+
+    def test_query_rs_run_ptol_bibs_and_formatted_citation(self):
+        rule_sets = {}
+
+        # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+        zotids = [
+            "2AUSPQIZ",
+            "56UMLU8H",
+            "8KUG83QQ",
+            "CIMP3SHE",
+            "FEKS67M3",
+        ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+        zot_rules = [
+            Rule(
+                "fullmatch",
+                re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+            )
+            for zotid in zotids
+        ]
+        rs = RuleSet()
+        for zr in zot_rules:
+            rs.append_rule(zr, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+
+        # formatted_citation must start with "Ptol. "
+        r = Rule("fullmatch", re.compile(r"Ptol\.? .+"))
+        rs = RuleSet()
+        rs.append_rule(r, "AND")
+        rule_sets["formatted_citation"] = rs
+
+        qrs = QueryRS(rule_sets=rule_sets, index=self.index)
+        hits = qrs.run()
+        logger = logging.getLogger("test_query_rs_run_ptol_bibs_and_formatted_citation")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        logger.debug(len(hits))
+        assert isinstance(hits, dict)
+
+    def test_query_rs_run_ptol_bibs_and_citation_detail(self):
+
+        rule_sets = {}
+
+        # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+        zotids = [
+            "2AUSPQIZ",
+            "56UMLU8H",
+            "8KUG83QQ",
+            "CIMP3SHE",
+            "FEKS67M3",
+        ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+        zot_rules = [
+            Rule(
+                "fullmatch",
+                re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+            )
+            for zotid in zotids
+        ]
+        rs = RuleSet()
+        for zr in zot_rules:
+            rs.append_rule(zr, "NOT")
+        rule_sets["bibliographic_uri"] = rs
+
+        # citation_detail must start with "Ptol. "
+        r = Rule("fullmatch", re.compile(r"Ptol\.? .+"))
+        rs = RuleSet()
+        rs.append_rule(r, "AND")
+        rule_sets["citation_detail"] = rs
+
+        qrs = QueryRS(rule_sets=rule_sets, index=self.index)
+        hits = qrs.run()
+        logger = logging.getLogger("test_query_rs_run_ptol_bibs_and_citation_detail")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        logger.debug(len(hits))
+        assert isinstance(hits, dict)
+
+
+class TestCompoundQueryRS:
+    @classmethod
+    def setup_class(cls):
+        logging.getLogger("normalize_space").setLevel(logging.ERROR)
+        index_path = user_cache_path("pleiades_fix_zotero_refs") / "indexes.json"
+        with open(index_path, "r", encoding="utf-8") as f:
+            cls.index = json.load(f)
+
+    def test_query_rs_run_ptol(self):
+
+        # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+        zotids = [
+            "2AUSPQIZ",
+            "56UMLU8H",
+            "8KUG83QQ",
+            "CIMP3SHE",
+            "FEKS67M3",
+        ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+        zot_rules = [
+            Rule(
+                "fullmatch",
+                re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+            )
+            for zotid in zotids
+        ]
+        rs_zoturis = RuleSet()
+        for zr in zot_rules:
+            rs_zoturis.append_rule(zr, "NOT")
+        rule_sets = {}
+        rule_sets["bibliographic_uri"] = rs_zoturis
+
+        # short_title or formatted_citation must start with "Ptol "
+        r1 = Rule("fullmatch", re.compile(r"Ptol\.?"))
+        r2 = Rule("fullmatch", re.compile(r"Ptol\.? .+"))
+        rs = RuleSet()
+        rs.append_rule(r1, "AND")
+        rs.append_rule(r2, "OR")
+        rule_sets["short_title"] = rs
+        qrs_a = QueryRS(rule_sets=rule_sets, index=self.index)
+
+        rule_sets = {}
+        rule_sets["bibliographic_uri"] = rs_zoturis
+        rule_sets["formatted_citation"] = rs
+        qrs_b = QueryRS(rule_sets=rule_sets, index=self.index)
+
+        rule_sets = {}
+        rule_sets["bibliographic_uri"] = rs_zoturis
+        rule_sets["citation_detail"] = rs
+        qrs_c = QueryRS(rule_sets=rule_sets, index=self.index)
+
+        cqrs = CompoundQueryRS()
+        cqrs.append_query_rs(qrs_a, "AND")
+        cqrs.append_query_rs(qrs_b, "OR")
+        cqrs.append_query_rs(qrs_c, "OR")
+
+        hits = cqrs.run()
+        logger = logging.getLogger("test_query_rs_run_ptol")
+        logger.debug(f"hits:\n{pformat(hits, indent=2)}")
+        logger.debug(f"total hits: {len(hits)}")
+        citation_detail_count = len(
+            [v for v in hits.values() if "citation_detail" in v]
+        )
+        logger.debug(f"citation_detail_count: {citation_detail_count}")
+        formatted_citation_count = len(
+            [v for v in hits.values() if "formatted_citation" in v]
+        )
+        logger.debug(f"formatted_citation_count: {formatted_citation_count}")
+        short_title_count = len([v for v in hits.values() if "short_title" in v])
+        logger.debug(f"short_title_count: {short_title_count}")
+        raise RuntimeError("Debugging hits")
 
 
 class TestQuery:

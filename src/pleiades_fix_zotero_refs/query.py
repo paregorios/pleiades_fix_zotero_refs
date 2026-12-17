@@ -228,6 +228,64 @@ class QueryRS:
         }
         return results
 
+    def __str__(self):
+        return f"QueryRS(rule_sets={self._rule_sets})"
+
+
+class CompoundQueryRS:
+    """
+    A collection of two or more QueryRS instances that can be run together to aggregate their results.
+    """
+
+    def __init__(self):
+        self._query_rs_instances = []
+
+    def append_query_rs(self, query_rs: QueryRS, operator: str):
+        self._query_rs_instances.append((operator, query_rs))
+
+    def run(self) -> dict:
+        combined_set = set()
+        hit_details_by_id = dict()
+        first_pass = True
+        logger = logging.getLogger("CompoundQueryRS::run")
+        for operator, query_rs in self._query_rs_instances:
+            logger.debug(f"Running query_rs with operator '{operator}'")
+            logger.debug(f"QueryRS instance: {str(query_rs)}")
+            hits = query_rs.run()
+            logger.debug(f"Hits from query_rs:\n{pformat(hits, indent=2)}")
+            if first_pass:
+                combined_set.update(hits.keys())
+            else:
+                if operator == "AND":
+                    combined_set.intersection_update(hits.keys())
+                elif operator == "OR":
+                    combined_set.update(hits.keys())
+                elif operator == "NOT":
+                    combined_set.difference_update(hits.keys())
+            first_pass = False
+            for composite_id, hit_detail in hits.items():
+                try:
+                    hit_details_by_id[composite_id]
+                except KeyError:
+                    hit_details_by_id[composite_id] = dict()
+                finally:
+                    for hd_k, hd_val in hit_detail.items():
+                        try:
+                            hit_details_by_id[composite_id][hd_k]
+                        except KeyError:
+                            hit_details_by_id[composite_id][hd_k] = hd_val
+                        else:
+                            if hit_details_by_id[composite_id][hd_k] != hd_val:
+                                raise RuntimeError(
+                                    f"Conflict for composite_id '{composite_id}', key '{hd_k}': existing value '{hit_details_by_id[composite_id][hd_k]}', new value '{hd_val}'"
+                                )
+
+        results = {
+            composite_id: hit_details_by_id[composite_id]
+            for composite_id in combined_set
+        }
+        return results
+
 
 class Query:
     """
