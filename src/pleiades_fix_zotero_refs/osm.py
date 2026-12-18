@@ -57,7 +57,9 @@ class OSMRef(BaseRef):
 
         # a dictionary matching fieldnames in the ref to regular expressions for good values
         self._rxx_good = {
-            "accessURI": r"^https://www\.openstreetmap\.org/(node|way|relation)/\d+$"
+            "accessURI": re.compile(
+                r"^https://www\.openstreetmap\.org/(node|way|relation)/\d+$"
+            )
         }
         # a dictionary matching fieldnames in the ref to expected good values (i.e., constants)
         self._values_good = {
@@ -67,7 +69,9 @@ class OSMRef(BaseRef):
         # a dictionary matching fieldnames in the ref to regular expressions that indicate the ref
         # is likely repairable (i.e., "tractable")
         self._rxx_tractable = {
-            "accessURI": r"^https?://www\.openstreetmap\.org/(browse/)?(?P<osmtype>node|way|relation)/(?P<osmid>\d+).*$"
+            "accessURI": re.compile(
+                r"^https?://www\.openstreetmap\.org/(browse/)?(?P<osmtype>node|way|relation)/(?P<osmid>\d+).*$"
+            )
         }
         # a dictionary matching fieldnames in the ref to expected tractable values (i.e., constants)
         self._values_tractable = {}

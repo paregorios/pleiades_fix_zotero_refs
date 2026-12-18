@@ -29,3 +29,11 @@ class TestOSM:
     def test_init(self):
         osm_ref = OSMRef(raw_broken_ref)
         assert osm_ref is not None
+
+    def test_good_not(self):
+        osm_ref = OSMRef(raw_broken_ref)
+        assert not osm_ref.good()
+
+    def test_tractable(self):
+        osm_ref = OSMRef(raw_broken_ref)
+        assert osm_ref.tractable()

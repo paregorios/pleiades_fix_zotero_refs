@@ -40,6 +40,10 @@ class BaseRef:
                 f"ref_dict contains invalid keys: {set(ref_dict.keys()) - REF_KEYS}"
             )
         self._raw_ref_dict = ref_dict
+        self._rxx_good = {}
+        self._values_good = {}
+        self._rxx_tractable = {}
+        self._values_tractable = {}
 
     def as_dict(self) -> dict:
         """
@@ -48,3 +52,32 @@ class BaseRef:
         :return: The reference dictionary.
         """
         return self._raw_ref_dict
+
+    def good(self) -> bool:
+        """
+        Check if the reference is good (i.e., not broken).
+
+        :return: True if the reference is good, False otherwise.
+        """
+
+        for key, pattern in self._rxx_good.items():
+            if pattern.fullmatch(self._raw_ref_dict[key]) is None:
+                return False
+        for key, value in self._values_good.items():
+            if self._raw_ref_dict.get(key) != value:
+                return False
+        return True
+
+    def tractable(self) -> bool:
+        """
+        Check if the reference is tractable (i.e., can be processed).
+
+        :return: True if the reference is tractable, False otherwise.
+        """
+        for key, pattern in self._rxx_tractable.items():
+            if pattern.fullmatch(self._raw_ref_dict[key]) is None:
+                return False
+        for key, value in self._values_tractable.items():
+            if self._raw_ref_dict[key] != value:
+                return False
+        return True
