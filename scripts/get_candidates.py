@@ -15,7 +15,7 @@ import json
 import logging
 from os import environ
 from pathlib import Path
-from pleiades_fix_zotero_refs.query import QueryRS, Rule, RuleSet
+from pleiades_fix_zotero_refs.query import QueryRS, Rule, RuleSet, CompoundQueryRS
 from platformdirs import user_cache_path, user_documents_path
 import re
 from slugify import slugify
@@ -108,6 +108,75 @@ def main(**kwargs):
         rule_sets=rule_sets,
         index=index,
     )
+
+    # ----------------------------------------------------------------------
+    # Ptolemy
+    # ----------------------------------------------------------------------
+
+    # bibliographic_uri must not be any of the proper Pleiades Zotero URIs for Ptolemy editions
+    zotids = [
+        "2AUSPQIZ",
+        "56UMLU8H",
+        "8KUG83QQ",
+        "CIMP3SHE",
+        "FEKS67M3",
+    ]  # Müller,Nobbe,Renou,Humbach and Ziegler, Stückelberger
+    zot_rules = [
+        Rule(
+            "fullmatch",
+            re.compile(f"https://www.zotero.org/groups/pleiades/items/{zotid}"),
+        )
+        for zotid in zotids
+    ]
+    rs_zoturis = RuleSet()
+    for zr in zot_rules:
+        rs_zoturis.append_rule(zr, "NOT")
+
+    # short_title
+    rule_sets = {}
+    r1 = Rule("fullmatch", re.compile(r"Ptol\.?"))
+    r2 = Rule("fullmatch", re.compile(r"Ptol\.?\s*.+"))
+    r3 = Rule("fullmatch", re.compile(r"Ptolemy.*"))
+    rs = RuleSet()
+    rs.append_rule(r1, "AND")
+    rs.append_rule(r2, "OR")
+    rs.append_rule(r3, "OR")
+    rule_sets["bibliographic_uri"] = rs_zoturis
+    rule_sets["short_title"] = rs
+    qrs_a = QueryRS(rule_sets=rule_sets, index=index)
+
+    # formatted_citation
+    rule_sets = {}
+    r1 = Rule("fullmatch", re.compile(r"Ptol\.?"))
+    r2 = Rule("fullmatch", re.compile(r"Ptol\.?\s*.+"))
+    r3 = Rule("fullmatch", re.compile(r"Ptolemy.*"))
+    rs = RuleSet()
+    rs.append_rule(r1, "AND")
+    rs.append_rule(r2, "OR")
+    rs.append_rule(r3, "OR")
+    rule_sets["bibliographic_uri"] = rs_zoturis
+    rule_sets["formatted_citation"] = rs
+    qrs_b = QueryRS(rule_sets=rule_sets, index=index)
+
+    # citation_detail
+    rule_sets = {}
+    r1 = Rule("fullmatch", re.compile(r"Ptol\.?"))
+    r2 = Rule("fullmatch", re.compile(r"Ptol\.?\s*.+"))
+    r3 = Rule("fullmatch", re.compile(r"Ptolemy.*"))
+    rs = RuleSet()
+    rs.append_rule(r1, "AND")
+    rs.append_rule(r2, "OR")
+    rs.append_rule(r3, "OR")
+    rule_sets["bibliographic_uri"] = rs_zoturis
+    rule_sets["citation_detail"] = rs
+    qrs_c = QueryRS(rule_sets=rule_sets, index=index)
+
+    cqrs = CompoundQueryRS()
+    cqrs.append_query_rs(qrs_a, "AND")
+    cqrs.append_query_rs(qrs_b, "OR")
+    cqrs.append_query_rs(qrs_c, "OR")
+
+    special_queries["Ptol."] = cqrs
 
     # ----------------------------------------------------------------------
     # otherwise use default query

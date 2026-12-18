@@ -358,7 +358,7 @@ class TestCompoundQueryRS:
         rule_sets = {}
         rule_sets["bibliographic_uri"] = rs_zoturis
 
-        # short_title or formatted_citation must start with "Ptol "
+        # short_title or formatted_citation must start with "Ptol"
         r1 = Rule("fullmatch", re.compile(r"Ptol\.?"))
         r2 = Rule("fullmatch", re.compile(r"Ptol\.? .+"))
         rs = RuleSet()
