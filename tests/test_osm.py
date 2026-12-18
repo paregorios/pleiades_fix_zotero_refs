@@ -13,15 +13,15 @@ from pleiades_fix_zotero_refs.osm import OSMRef
 from pytest import raises
 
 raw_broken_ref = {
-    "accessURI": "",
     "alternateURI": "",
-    "bibliographicURI": "http://www.worldcat.org/oclc/32624915",
-    "citationDetail": "",
-    "citationTypeURI": "http://purl.org/spar/cito/cites",
-    "formattedCitation": "TAVO Index (Vol. 1, p. 100)",
-    "otherIdentifier": " ",
-    "shortTitle": "",
-    "type": "cites",
+    "accessURI": "http://www.openstreetmap.org/browse/way/457043065",
+    "citationDetail": "Way 457043065",
+    "citationTypeURI": "http://purl.org/spar/cito/citesAsDataSource",
+    "shortTitle": "OSM",
+    "bibliographicURI": "",
+    "formattedCitation": "osm:way=457043065",
+    "otherIdentifier": "",
+    "type": "citesAsDataSource",
 }
 
 
