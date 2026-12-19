@@ -9,6 +9,8 @@
 Base class for reference classes
 """
 
+from camel_converter import to_snake
+
 REF_KEYS = {
     "accessURI",
     "alternateURI",
@@ -44,6 +46,10 @@ class BaseRef:
         self._values_good = {}
         self._rxx_tractable = {}
         self._values_tractable = {}
+        self._values_default = {
+            "alternateURI": "",
+            "otherIdentifier": "",
+        }
 
     def as_dict(self) -> dict:
         """
@@ -52,6 +58,41 @@ class BaseRef:
         :return: The reference dictionary.
         """
         return self._raw_ref_dict
+
+    def fix(self) -> dict:
+        """
+        Attempt to fix the reference if it is broken.
+
+        :return: The fixed reference dictionary.
+        """
+        if self.good():
+            raise RuntimeError("Reference is already good")
+        if not self.tractable():
+            raise RuntimeError("Reference is not tractable")
+
+        fixed_ref = {}
+        for k, v in self._raw_ref_dict.items():
+            snake_k = to_snake(k).replace("_u_r_i", "_uri")
+            cmd = f"_fix_{snake_k}"
+            if hasattr(self, cmd):
+                result = getattr(self, cmd)(v)
+            elif k in self._rxx_tractable.keys():
+                raise NotImplementedError(
+                    f"No fix method ({cmd}) implemented for tractable key: {k}"
+                )
+            else:
+                result = self._fix_default(k, v)
+            fixed_ref[k] = result
+        return fixed_ref
+
+    def _fix_default(self, key: str, value: str) -> str:
+        try:
+            return self._values_default[key]
+        except KeyError:
+            return value
+
+    def _fix_alternate_uri(self, value) -> str:
+        return ""
 
     def good(self) -> bool:
         """
